@@ -1,0 +1,19 @@
+added c1: A failed allocation bind leaves all allocations unchanged: if any of its validation checks fails, no allocation is modified.
+added c2: Deleting blueprints by a list of names is all-or-nothing: if the list is empty or any name does not match an existing blueprint, no blueprints are deleted.
+added c3: An accepted bind with operation 'add' sets each named allocation's binding_status to 'bound' and records the payload's assignment id as its assignment_id.
+added c4: An accepted bind with operation 'remove' sets each named allocation's binding_status to 'unbound' and clears its assignment_id to null.
+added c5: A bind request that includes an 'add' operation is rejected with duplicate_assignment when its target assignment already has bound allocations, provided the request passes the earlier checks.
+added c6: A bind request that contains only 'remove' operations is not rejected with duplicate_assignment, even when its target assignment already has bound allocations.
+added c7: Creating allocations from a blueprint produces two allocations for each requirement set whose capabilities contain 'category=TYPE_A', rather than one.
+added c8: The ledger capabilities command returns exactly the unique capabilities contributed by active units, with each capability appearing at most once.
+added c9: A unit create request whose parent UUID matches no existing unit is rejected with a not_found error.
+added c10: Each unit's module_uuids lists the UUIDs of the modules whose unit_uuid is that unit, sorted in ascending order, and is empty when no modules are associated.
+added c11: Creating a tag whose module and key match an existing tag is rejected with a conflict error, and key comparison is case-sensitive.
+added c12: A module flash request with a well-formed image for an existing module, where no module currently stores that image as its firmware_image, is rejected with a flash_failed error.
+added c13: A blueprint create or delete request run with --scope system is rejected with a forbidden error, regardless of role or whether a rules file is configured.
+added c14: A blueprint create or delete run at project scope with no rules file configured is not rejected as forbidden; it proceeds without further access checks.
+added c15: A blueprint create or delete run with a rules file configured, where the rules file has no entry for that operation, is not rejected as forbidden on access grounds. The model has no representation of per-operation rule entries, so this cannot be exercised.
+added c16: A blueprint create or delete run at project scope with a rules file configured and no --role given is rejected with forbidden.
+added c17: A blueprint create or delete run at project scope with a rules file configured, by a caller whose role is not exactly the required role admin, is rejected with forbidden.
+added c18: Every command response except version discovery includes a top-level revision field containing the negotiated revision as a string.
+added c19: Allocation get and list responses include a tenant_id field on each allocation only when the negotiated revision is 1.1 or higher, and omit it below 1.1.

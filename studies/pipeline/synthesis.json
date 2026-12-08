@@ -1,0 +1,18 @@
+{
+ "matches": true,
+ "error": null,
+ "traces": 3245,
+ "mismatches": 0,
+ "synthesis": {
+  "kind": "synthesize",
+  "log": "/Users/rohanpareek/companion-runs/forge/.companion/state/agent/20261117-013318-synthesize.jsonl",
+  "ok": true,
+  "seconds": 943,
+  "cost_usd": 0.4890657900000001,
+  "turns": 29,
+  "result": "lease` for speed.\n\n## Commands modeled\n\nEvery command that reads or changes stored state is modeled, with its error responses and check order:\n\n- **Blueprints:** `create`, `list`, `get` by id, `get` by name (revision 1.2 only), `delete` by id, `delete --names`.\n- **Allocations:** `create` (a `category=TYPE_A` set gives two allocations), `list` with `--assignment`/`--status` filters, `get`, `bind` (add/remove, tenant, duplicate-assignment check), `delete` by `--assignment` or `--ids`.\n- **Units:** `create` (with parent), `list` with named and generic filters, `get`, `activate`, `deactivate`, plus `ledger capabilities`.\n- **Modules:** `create`, `list` with `--unit` and filters, `get`, `flash`.\n- **Tags:** `create`, `list`, `get`, `delete`, and `tag update`, which is rejected as `unknown_command`.\n- **Schema:** `init`, `version`, `upgrade`. Also `version` and `check readiness`.\n\nPer-invocation flags are part of each action: `--revision` (1.0, 1.1, 1.2), `--scope system`, `--role`, and whether a rules file is configured. The rules file protects blueprint create and delete with role `admin`.\n\n## What I left out, and why\n\n- **`--config` and the plugin registry**, including the `configuration_error` paths. This needs its own config files and is outside the default run.\n- **`--revision latest`** and the revision parse/unsupported errors. The adapter only passes 1.0\u20131.2.\n- **Rules-file contents other than the two fixed entries.** The adapter always writes the same rules file, so other rules are not explored.\n- **Readiness detail text.** `check readiness` returns only its status. The per-check list and the detail string are dropped.\n- **Inputs JSON can express but I didn't generate:** unknown keys, non-list capabilities, negative capacity, non-object requirement sets, an empty module id, and malformed `--filter` expressions. Unit list supports only `status`, `capacity`, and `parent_uuid=null` as generic filters, and module list only `firmware_image` and `component_type`.\n- **Duplicate ids in one bind.** A JSON object with repeated keys collapses them, and the alphabet never generates them.\n- **Timestamps, uuids, and the `revision` key.** These are not modeled. Where the program orders output by timestamp or uuid, the adapter re-sorts it by abstract id, host, category, and so on.\n\n## Side effects in the workspace\n\n- `lean/lake-manifest.json` and `lean/.lake/` were created by the Lean build.\n- `state/tmp/` did not exist, so the first full run failed when the adapter tried to create its temp files there. The adapter now creates `COMPANION_TMP` if it is missing. This is the only change under `state/`, and it's a directory creation rather than an edit to existing state.\n- The validator wrote `state/validation-cache.json`.\n\n## Checks on the comparison itself\n\nI planted a wrong output in the model (`readiness` returning `\"fail\"`). The quick validation reported a mismatch, and I restored the model before the final run. The final full run is the one reported above."
+ },
+ "repair": null,
+ "cost_usd": 0.4891,
+ "seconds": 943
+}

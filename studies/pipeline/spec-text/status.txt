@@ -1,0 +1,22 @@
+Turn 13 · 19 constraints
+✓ c1  A failed allocation bind leaves all allocations unchanged: if any of its validation checks fails, no allocation is modified.  (turn 1)  [proposed]
+✓ c2  Deleting blueprints by a list of names is all-or-nothing: if the list is empty or any name does not match an existing blueprint, no blueprints are deleted.  (turn 1)  [proposed]
+✓ c3  An accepted bind with operation 'add' sets each named allocation's binding_status to 'bound' and records the payload's assignment id as its assignment_id.  (turn 2)  [proposed]
+✓ c4  An accepted bind with operation 'remove' sets each named allocation's binding_status to 'unbound' and clears its assignment_id to null.  (turn 2)  [proposed]
+✓ c5  A bind request that includes an 'add' operation is rejected with duplicate_assignment when its target assignment already has bound allocations, provided the request passes the earlier checks.  (turn 3)  [proposed]
+✓ c6  A bind request that contains only 'remove' operations is not rejected with duplicate_assignment, even when its target assignment already has bound allocations.  (turn 3)  [proposed]
+✓ c7  Creating allocations from a blueprint produces two allocations for each requirement set whose capabilities contain 'category=TYPE_A', rather than one.  (turn 4)  [proposed]
+✓ c8  The ledger capabilities command returns exactly the unique capabilities contributed by active units, with each capability appearing at most once.  (turn 5)  [proposed]
+✓ c9  A unit create request whose parent UUID matches no existing unit is rejected with a not_found error.  (turn 6)  [proposed]
+✓ c10  Each unit's module_uuids lists the UUIDs of the modules whose unit_uuid is that unit, sorted in ascending order, and is empty when no modules are associated.  (turn 7)  [proposed]
+✓ c11  Creating a tag whose module and key match an existing tag is rejected with a conflict error, and key comparison is case-sensitive.  (turn 8)  [proposed]
+✓ c12  A module flash request with a well-formed image for an existing module, where no module currently stores that image as its firmware_image, is rejected with a flash_failed error.  (turn 9)  [proposed]
+✓ c13  A blueprint create or delete request run with --scope system is rejected with a forbidden error, regardless of role or whether a rules file is configured.  (turn 10)  [proposed]
+✓ c14  A blueprint create or delete run at project scope with no rules file configured is not rejected as forbidden; it proceeds without further access checks.  (turn 11)  [proposed]
+  c15  A blueprint create or delete run with a rules file configured, where the rules file has no entry for that operation, is not rejected as forbidden on access grounds. The model has no representation of per-operation rule entries, so this cannot be exercised.  (turn 11)  [proposed]
+  c16  A blueprint create or delete run at project scope with a rules file configured and no --role given is rejected with forbidden.  (turn 11)  [proposed]
+  c17  A blueprint create or delete run at project scope with a rules file configured, by a caller whose role is not exactly the required role admin, is rejected with forbidden.  (turn 11)  [proposed]
+  c18  Every command response except version discovery includes a top-level revision field containing the negotiated revision as a string.  (turn 12)  [proposed]
+  c19  Allocation get and list responses include a tenant_id field on each allocation only when the negotiated revision is 1.1 or higher, and omit it below 1.1.  (turn 13)  [proposed]
+
+✓ checked, ✗ violated, ? not checked, in the last `companion check`.

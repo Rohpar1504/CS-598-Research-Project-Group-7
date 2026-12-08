@@ -1,0 +1,265 @@
+{
+ "turn": 14,
+ "entries": [
+  {
+   "id": "c1",
+   "text": "When a request is rejected with an error, the observable state is unchanged.",
+   "predicate": "fun t => match t.out with | .error _ => t.before == t.after | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 1,
+     "quote": "If a request is rejected, nothing should change."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A request is rejected with an error response.",
+   "situation_predicate": "fun t => match t.out with | .error _ => true | _ => false"
+  },
+  {
+   "id": "c2",
+   "text": "A list or get command never changes the observable state.",
+   "predicate": "fun t => match t.action.cmd with | .blueprintList | .blueprintGetId .. | .blueprintGetName .. | .allocList .. | .allocGet .. | .unitList .. | .unitGet .. | .moduleList .. | .moduleGet .. | .tagList .. | .tagGet .. => t.before == t.after | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 2,
+     "quote": "List and get commands must never change anything."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A list or get command (blueprint, allocation, unit, module, or tag list or get) is run.",
+   "situation_predicate": "fun t => match t.action.cmd with | .blueprintList | .blueprintGetId .. | .blueprintGetName .. | .allocList .. | .allocGet .. | .unitList .. | .unitGet .. | .moduleList .. | .moduleGet .. | .tagList .. | .tagGet .. => true | _ => false"
+  },
+  {
+   "id": "c3",
+   "text": "An allocation's binding status is \"bound\" exactly when its assignment_id is present.",
+   "predicate": "fun t => t.after.allocations.all (fun a => (a.binding_status == \"bound\") == a.assignment_id.isSome)",
+   "kind": "state",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 3,
+     "quote": "An allocation is bound exactly when it has an assignment."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An allocation is bound or unbound by an allocation bind command.",
+   "situation_predicate": "fun t => match t.action.cmd with | .allocBind .. => true | _ => false"
+  },
+  {
+   "id": "c4",
+   "text": "A bind (add) of allocations to an assignment is rejected with an error when some allocation is already bound to that assignment.",
+   "predicate": "fun t => match t.action.cmd with | .allocBind (some a) ops _ => if ops.any (fun o => o.op == .add) && t.before.allocations.any (fun x => x.binding_status == \"bound\" && x.assignment_id == some a) then (match t.out with | .error _ => true | _ => false) else true | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 4,
+     "quote": "Binding allocations to an assignment should only work if nothing is bound to that assignment yet."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An allocation bind command adds allocations to an assignment that already has a bound allocation.",
+   "situation_predicate": "fun t => match t.action.cmd with | .allocBind (some a) ops _ => ops.any (fun o => o.op == .add) && t.before.allocations.any (fun x => x.binding_status == \"bound\" && x.assignment_id == some a) | _ => false"
+  },
+  {
+   "id": "c5",
+   "text": "Creating allocations from an existing blueprint yields two allocations for each requirement set holding the TYPE_A capability (abstract 0) and one for each other requirement set, with each allocation tagged by its requirement-set index.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .allocCreate (some n), .allocs xs => (match t.before.blueprints.find? (fun b => b.name == n) with | some b => xs.all (fun a => decide (a.requirement_set_index < b.requirement_sets.length)) && (zipFrom b.requirement_sets 0).all (fun p => (xs.filter (fun a => a.requirement_set_index == p.1)).length == (if (p.2.capabilities.getD []).contains 0 then 2 else 1)) | none => true) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 5,
+     "quote": "Creating allocations from a blueprint gives two allocations per TYPE_A requirement set and one per other set."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An allocation create command is run with the name of an existing blueprint.",
+   "situation_predicate": "fun t => match t.action.cmd with | .allocCreate (some n) => t.before.blueprints.any (fun b => b.name == n) | _ => false"
+  },
+  {
+   "id": "c6",
+   "text": "The capabilities listed by the ledger command are exactly the capabilities of the units whose status is active.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .ledgerCapabilities, .caps cs => let active := t.before.units.filter (fun u => u.status == \"active\"); cs.all (fun c => active.any (fun u => u.capabilities.contains c)) && active.all (fun u => u.capabilities.all (fun c => cs.contains c)) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 6,
+     "quote": "The ledger lists exactly the capabilities of the active units."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "The ledger capabilities command is run.",
+   "situation_predicate": "fun t => match t.action.cmd with | .ledgerCapabilities => true | _ => false"
+  },
+  {
+   "id": "c7",
+   "text": "Every unit that has a parent refers to a unit that exists in the state.",
+   "predicate": "fun t => t.after.units.all (fun u => match u.parent_uuid with | none => true | some p => t.after.units.any (fun v => v.uuid == p))",
+   "kind": "state",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 7,
+     "quote": "Every unit's parent must exist."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A unit is created with a parent unit id.",
+   "situation_predicate": "fun t => match t.action.cmd with | .unitCreate _ _ _ _ _ (some _) _ => true | _ => false"
+  },
+  {
+   "id": "c8",
+   "text": "Every unit's module_uuids lists exactly the modules whose unit_uuid is that unit, with no missing and no extra entries.",
+   "predicate": "fun t => t.after.units.all (fun u => u.module_uuids.all (fun x => t.after.modules.any (fun m => m.uuid == x && m.unit_uuid == u.uuid)) && t.after.modules.all (fun m => !(m.unit_uuid == u.uuid) || u.module_uuids.contains m.uuid))",
+   "kind": "state",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 8,
+     "quote": "A unit lists exactly the modules attached to it."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A module is created on a unit, so the unit's module list must gain that module.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .moduleCreate _ _ _, .moduleOne _ => true | _, _ => false"
+  },
+  {
+   "id": "c9",
+   "text": "No module has two tags with the same key.",
+   "predicate": "fun t => t.after.tags.all (fun a => t.after.tags.all (fun b => !(a.module_uuid == b.module_uuid && a.key == b.key) || a.uuid == b.uuid))",
+   "kind": "state",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 9,
+     "quote": "A module can't have two tags with the same key."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A tag is created on a module that already has a tag with the same key.",
+   "situation_predicate": "fun t => match t.action.cmd with | .tagCreate owner (some k) _ => t.before.tags.any (fun x => x.module_uuid == owner && x.key == k) | _ => false"
+  },
+  {
+   "id": "c10",
+   "text": "A module flash succeeds only if some module already carried the flashed image before the flash.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .moduleFlash _ (.ok k), .moduleOne _ => t.before.modules.any (fun m => m.firmware_image == some k) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 10,
+     "quote": "Flashing a module only works with an image some module already had."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A module is flashed with a well-formed firmware image.",
+   "situation_predicate": "fun t => match t.action.cmd with | .moduleFlash _ (.ok _) => true | _ => false"
+  },
+  {
+   "id": "c11",
+   "text": "A blueprint create or delete run in system scope is never successful; its output is an error.",
+   "predicate": "fun t => match t.action.cmd with | .blueprintCreate .. => (if t.action.scope == .system then (match t.out with | .error _ => true | _ => false) else true) | .blueprintDeleteId _ => (if t.action.scope == .system then (match t.out with | .error _ => true | _ => false) else true) | .blueprintDeleteNames _ => (if t.action.scope == .system then (match t.out with | .error _ => true | _ => false) else true) | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 11,
+     "quote": "Creating or deleting blueprints must never succeed in system scope."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create, delete by id, or delete by names is run with system scope.",
+   "situation_predicate": "fun t => t.action.scope == .system && (match t.action.cmd with | .blueprintCreate .. => true | .blueprintDeleteId _ => true | .blueprintDeleteNames _ => true | _ => false)"
+  },
+  {
+   "id": "c12",
+   "text": "When a rules file is configured, a blueprint create or delete (by id or by names) is refused with an error unless the caller's role is admin.",
+   "predicate": "fun t => let blocked := t.action.rules && t.action.role != .admin; let isErr := match t.out with | .error _ => true | _ => false; match t.action.cmd with | .blueprintCreate .. | .blueprintDeleteId _ | .blueprintDeleteNames _ => !blocked || isErr | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 12,
+     "quote": "When an access rule is set, only admins can create or delete blueprints."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create, delete by id, or delete by names is run with a rules file configured and a role other than admin.",
+   "situation_predicate": "fun t => t.action.rules && t.action.role != .admin && (match t.action.cmd with | .blueprintCreate .. | .blueprintDeleteId _ | .blueprintDeleteNames _ => true | _ => false)"
+  },
+  {
+   "id": "c13",
+   "text": "Every response to a command other than version includes a revision key.",
+   "predicate": "fun _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 13,
+     "quote": "Every response except version must include a revision."
+    }
+   ],
+   "history": [
+    {
+     "turn": 13,
+     "text": "Every response to a command other than version includes a revision key.",
+     "predicate": "fun t => t.out.revisionKey",
+     "situation_predicate": "fun t => match t.action.cmd with | .version => false | _ => true",
+     "error": "Invalid field `revisionKey`: The environment does not contain `Forge.Out.revisionKey`, so it is not possible to project the field `revisionKey` from an expression\n  t.out\nof type `Out`"
+    }
+   ],
+   "error": null,
+   "situation": "A command other than version is run and produces a response.",
+   "situation_predicate": "fun t => match t.action.cmd with | .version => false | _ => true"
+  },
+  {
+   "id": "c14",
+   "text": "At revision 1.0, allocation responses omit tenant_id; at revision 1.1 and higher, they include it.",
+   "predicate": "fun t => if t.action.rev == 0 then (match t.out with | .allocOne a => a.tenant_id.isNone | .allocs xs => xs.all (fun a => a.tenant_id.isNone) | _ => true) else (match t.out with | .allocOne a => a.tenant_id.isSome | .allocs xs => xs.all (fun a => a.tenant_id.isSome) | _ => true)",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 14,
+     "quote": "tenant_id is only shown at revision 1.1 or higher."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An allocation create, list, or get command is run and returns allocation views, at any revision.",
+   "situation_predicate": "fun t => match t.out with | .allocOne _ => true | .allocs _ => true | _ => false"
+  }
+ ]
+}

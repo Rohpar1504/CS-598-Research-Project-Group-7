@@ -1,0 +1,347 @@
+{
+ "turn": 13,
+ "entries": [
+  {
+   "id": "c1",
+   "text": "A failed allocation bind leaves all allocations unchanged: if any of its validation checks fails, no allocation is modified.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .allocBind _ _ _, .error _ => t.after.allocations == t.before.allocations | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 1,
+     "quote": "All operations in a single bind request succeed or fail together. If any validation check fails, no allocations are modified."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A bind request is rejected by a validation check.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .allocBind _ _ _, .error _ => true | _, _ => false"
+  },
+  {
+   "id": "c2",
+   "text": "Deleting blueprints by a list of names is all-or-nothing: if the list is empty or any name does not match an existing blueprint, no blueprints are deleted.",
+   "predicate": "fun t => match t.action.cmd with | .blueprintDeleteNames ns => !(ns.isEmpty || ns.any (fun n => !(t.before.blueprints.any (fun b => b.name == n)))) || t.after.blueprints == t.before.blueprints | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 1,
+     "quote": "Deleting blueprints by a comma-separated list of names is atomic: all names must resolve to existing blueprints, or the entire batch is rejected and no blueprints are deleted."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A delete-by-names request includes a name that matches no existing blueprint, or the name list is empty.",
+   "situation_predicate": "fun t => match t.action.cmd with | .blueprintDeleteNames ns => ns.isEmpty || ns.any (fun n => !(t.before.blueprints.any (fun b => b.name == n))) | _ => false"
+  },
+  {
+   "id": "c3",
+   "text": "An accepted bind with operation 'add' sets each named allocation's binding_status to 'bound' and records the payload's assignment id as its assignment_id.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .allocBind (some a) ops _, .status _ => ops.all (fun o => o.op != .add || t.after.allocations.any (fun x => x.uuid == o.alloc && x.binding_status == \"bound\" && x.assignment_id == some a)) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 2,
+     "quote": "Bind operation 'add' sets the allocation's binding_status to 'bound' and records the payload's assignment_id on the allocation."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An accepted bind request includes an 'add' operation.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .allocBind _ ops _, .status _ => ops.any (fun o => o.op == .add) | _, _ => false"
+  },
+  {
+   "id": "c4",
+   "text": "An accepted bind with operation 'remove' sets each named allocation's binding_status to 'unbound' and clears its assignment_id to null.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .allocBind (some _) ops _, .status _ => ops.all (fun o => o.op != .remove || t.after.allocations.any (fun x => x.uuid == o.alloc && x.binding_status == \"unbound\" && x.assignment_id == none)) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 2,
+     "quote": "'remove' sets the allocation's binding_status to 'unbound' and clears assignment_id to null."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An accepted bind request includes a 'remove' operation.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .allocBind _ ops _, .status _ => ops.any (fun o => o.op == .remove) | _, _ => false"
+  },
+  {
+   "id": "c5",
+   "text": "A bind request that includes an 'add' operation is rejected with duplicate_assignment when its target assignment already has bound allocations, provided the request passes the earlier checks.",
+   "predicate": "fun t => match t.action.cmd with | .allocBind (some a) ops tenant => let dup := ops.any (fun o => o.op == .add) && t.before.allocations.any (fun x => x.binding_status == \"bound\" && x.assignment_id == some a); let valid := !ops.isEmpty && !ops.any (fun o => o.op == .bogus) && ops.all (fun o => t.before.allocations.any (fun x => x.uuid == o.alloc)) && tenant != .bad && (tenant == .absent || decide (t.action.rev \u2265 1)); !(dup && valid) || t.out == .error \"duplicate_assignment\" | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 3,
+     "quote": "Payloads containing only 'remove' operations bypass this check."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A bind request with an 'add' operation targets an assignment that already has bound allocations, and it passes the earlier validation checks.",
+   "situation_predicate": "fun t => match t.action.cmd with | .allocBind (some a) ops tenant => let dup := ops.any (fun o => o.op == .add) && t.before.allocations.any (fun x => x.binding_status == \"bound\" && x.assignment_id == some a); let valid := !ops.isEmpty && !ops.any (fun o => o.op == .bogus) && ops.all (fun o => t.before.allocations.any (fun x => x.uuid == o.alloc)) && tenant != .bad && (tenant == .absent || decide (t.action.rev \u2265 1)); dup && valid | _ => false"
+  },
+  {
+   "id": "c6",
+   "text": "A bind request that contains only 'remove' operations is not rejected with duplicate_assignment, even when its target assignment already has bound allocations.",
+   "predicate": "fun t => match t.action.cmd with | .allocBind (some a) ops _ => !(!ops.isEmpty && ops.all (fun o => o.op == .remove) && t.before.allocations.any (fun x => x.binding_status == \"bound\" && x.assignment_id == some a)) || t.out != .error \"duplicate_assignment\" | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 3,
+     "quote": "Payloads containing only 'remove' operations bypass this check."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A bind request contains only 'remove' operations and its target assignment already has bound allocations.",
+   "situation_predicate": "fun t => match t.action.cmd with | .allocBind (some a) ops _ => !ops.isEmpty && ops.all (fun o => o.op == .remove) && t.before.allocations.any (fun x => x.binding_status == \"bound\" && x.assignment_id == some a) | _ => false"
+  },
+  {
+   "id": "c7",
+   "text": "Creating allocations from a blueprint produces two allocations for each requirement set whose capabilities contain 'category=TYPE_A', rather than one.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .allocCreate (some n), .allocs _ => (match t.before.blueprints.find? (fun b => b.name == n) with | some b => (List.range b.requirement_sets.length).all (fun i => (match b.requirement_sets[i]? with | some rs => (match rs.capabilities with | some cs => !(cs.contains 0) || ((t.after.allocations.filter (fun x => x.blueprint_name == n && x.requirement_set_index == i)).length - (t.before.allocations.filter (fun x => x.blueprint_name == n && x.requirement_set_index == i)).length == 2) | none => true) | none => true)) | none => true) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 4,
+     "quote": "A requirement set whose capabilities array contains the exact string 'category=TYPE_A' produces 2 allocations instead of 1."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An allocation create request succeeds for a blueprint that has a requirement set whose capabilities contain 'category=TYPE_A'.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .allocCreate (some n), .allocs _ => (match t.before.blueprints.find? (fun b => b.name == n) with | some b => b.requirement_sets.any (fun rs => match rs.capabilities with | some cs => cs.contains 0 | none => false) | none => false) | _, _ => false"
+  },
+  {
+   "id": "c8",
+   "text": "The ledger capabilities command returns exactly the unique capabilities contributed by active units, with each capability appearing at most once.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .ledgerCapabilities, .caps cs => cs.eraseDups.length == cs.length && cs.all (fun c => t.before.units.any (fun u => u.status == \"active\" && u.capabilities.contains c)) && t.before.units.all (fun u => u.status != \"active\" || u.capabilities.all (fun c => cs.contains c)) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 5,
+     "quote": "forge ledger capabilities returns the set of capabilities currently available across all active units as a JSON array of unique strings. A capability is present in the result if at least one active unit contributes it."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "The ledger capabilities command is run while units exist, some of which are active and carry capabilities.",
+   "situation_predicate": "fun t => match t.action.cmd with | .ledgerCapabilities => t.before.units.any (fun u => u.status == \"active\" && !u.capabilities.isEmpty) | _ => false"
+  },
+  {
+   "id": "c9",
+   "text": "A unit create request whose parent UUID matches no existing unit is rejected with a not_found error.",
+   "predicate": "fun t => match t.action.cmd with | .unitCreate (some _) (some _) (some _) _ _ (some p) false => t.before.units.any (fun u => u.uuid == p) || t.out == .error \"not_found\" | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 6,
+     "quote": "On unit create, a well-formed parent_uuid string must reference an existing unit's UUID. A nonexistent parent UUID returns a not_found error."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A unit create request supplies category, manufacturer and host, has no extra key, and names a parent UUID that matches no existing unit.",
+   "situation_predicate": "fun t => match t.action.cmd with | .unitCreate (some _) (some _) (some _) _ _ (some p) false => !(t.before.units.any (fun u => u.uuid == p)) | _ => false"
+  },
+  {
+   "id": "c10",
+   "text": "Each unit's module_uuids lists the UUIDs of the modules whose unit_uuid is that unit, sorted in ascending order, and is empty when no modules are associated.",
+   "predicate": "fun t => t.after.units.all (fun u => Forge.natSorted (t.after.modules.filter (fun m => m.unit_uuid == u.uuid) |>.map (fun m => m.uuid)) == u.module_uuids)",
+   "kind": "state",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 7,
+     "quote": "A unit's module_uuids are the UUIDs of associated modules, sorted ascending lexicographic. Empty array when no modules are associated."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A module is created, since that is the only step that changes which modules a unit is associated with.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .moduleCreate _ _ _, .moduleOne _ => true | _, _ => false"
+  },
+  {
+   "id": "c11",
+   "text": "Creating a tag whose module and key match an existing tag is rejected with a conflict error, and key comparison is case-sensitive.",
+   "predicate": "fun t => match t.action.cmd with | .tagCreate o (some k) (some _) => !(t.before.tags.any (fun x => x.module_uuid == o && x.key == k)) || t.out == .error \"conflict\" | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 8,
+     "quote": "Creating a tag whose (module_uuid, key) pair already exists produces a conflict error. Key comparison is case-sensitive."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A tag create request names a module and a key for which a tag already exists.",
+   "situation_predicate": "fun t => match t.action.cmd with | .tagCreate o (some k) (some _) => t.before.tags.any (fun x => x.module_uuid == o && x.key == k) | _ => false"
+  },
+  {
+   "id": "c12",
+   "text": "A module flash request with a well-formed image for an existing module, where no module currently stores that image as its firmware_image, is rejected with a flash_failed error.",
+   "predicate": "fun t => match t.action.cmd with | .moduleFlash mid (.ok k) => !((t.before.modules.any (fun m => m.uuid == mid)) && !(t.before.modules.any (fun m => m.firmware_image == some k))) || t.out == .error \"flash_failed\" | _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 9,
+     "quote": "On module flash, if the image is well-formed and the module exists but the image does not correspond to a known firmware image in the data store, the command returns a flash_failed error. Known images are the UUIDs currently stored as non-null firmware_image values on modules."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A module flash request names an existing module with a well-formed image UUID that no module currently stores as its firmware_image.",
+   "situation_predicate": "fun t => match t.action.cmd with | .moduleFlash mid (.ok k) => (t.before.modules.any (fun m => m.uuid == mid)) && !(t.before.modules.any (fun m => m.firmware_image == some k)) | _ => false"
+  },
+  {
+   "id": "c13",
+   "text": "A blueprint create or delete request run with --scope system is rejected with a forbidden error, regardless of role or whether a rules file is configured.",
+   "predicate": "fun t => !(Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.system) || t.out == Forge.Out.error \"forbidden\"",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 10,
+     "quote": "if --scope system, the request is rejected with forbidden, regardless of role and regardless of whether a rules file is configured. System scope is unconditionally unsupported for protected operations."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create or blueprint delete request (by id or by names) is run with --scope system.",
+   "situation_predicate": "fun t => Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.system"
+  },
+  {
+   "id": "c14",
+   "text": "A blueprint create or delete run at project scope with no rules file configured is not rejected as forbidden; it proceeds without further access checks.",
+   "predicate": "fun t => !(Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.project && !t.action.rules) || !(t.out == Forge.Out.error \"forbidden\")",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 11,
+     "quote": "If no rules file is configured, the operation proceeds without further access checks."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create or blueprint delete request is run at project scope with no rules file configured.",
+   "situation_predicate": "fun t => Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.project && !t.action.rules"
+  },
+  {
+   "id": "c15",
+   "text": "A blueprint create or delete run with a rules file configured, where the rules file has no entry for that operation, is not rejected as forbidden on access grounds. The model has no representation of per-operation rule entries, so this cannot be exercised.",
+   "predicate": "fun _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 11,
+     "quote": "If the rules file has no entry for the operation, the operation proceeds without further access checks."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create or delete is run with a rules file configured that has no entry for that operation (not representable in the current model).",
+   "situation_predicate": "fun _ => false"
+  },
+  {
+   "id": "c16",
+   "text": "A blueprint create or delete run at project scope with a rules file configured and no --role given is rejected with forbidden.",
+   "predicate": "fun t => !(Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.project && t.action.rules && t.action.role == Forge.Role.absent) || t.out == Forge.Out.error \"forbidden\"",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 11,
+     "quote": "If --role is omitted, the request is rejected with forbidden."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create or blueprint delete request is run at project scope with a rules file configured and no --role.",
+   "situation_predicate": "fun t => Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.project && t.action.rules && t.action.role == Forge.Role.absent"
+  },
+  {
+   "id": "c17",
+   "text": "A blueprint create or delete run at project scope with a rules file configured, by a caller whose role is not exactly the required role admin, is rejected with forbidden.",
+   "predicate": "fun t => !(Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.project && t.action.rules && !(t.action.role == Forge.Role.admin)) || t.out == Forge.Out.error \"forbidden\"",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 11,
+     "quote": "If the caller's role does not exactly match the required role (case-sensitive), the request is rejected with forbidden."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A blueprint create or blueprint delete request is run at project scope with a rules file configured and a role other than admin, such as viewer.",
+   "situation_predicate": "fun t => Forge.isProtected t.action.cmd && t.action.scope == Forge.Scope.project && t.action.rules && !(t.action.role == Forge.Role.admin)"
+  },
+  {
+   "id": "c18",
+   "text": "Every command response except version discovery includes a top-level revision field containing the negotiated revision as a string.",
+   "predicate": "fun _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "low",
+   "provenance": [
+    {
+     "turn": 12,
+     "quote": "Every command response except version discovery includes a top-level revision field containing the negotiated revision as a string."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "A command other than version discovery is run, so its response must carry the top-level revision field; the model does not represent that key, so this cannot be exercised.",
+   "situation_predicate": "fun _ => false"
+  },
+  {
+   "id": "c19",
+   "text": "Allocation get and list responses include a tenant_id field on each allocation only when the negotiated revision is 1.1 or higher, and omit it below 1.1.",
+   "predicate": "fun t => match t.action.cmd, t.out with | .allocGet _, .allocOne a => a.tenant_id.isSome == decide (t.action.rev \u2265 1) | .allocList _ _, .allocs xs => xs.all (fun a => a.tenant_id.isSome == decide (t.action.rev \u2265 1)) | _, _ => true",
+   "kind": "transition",
+   "status": "proposed",
+   "confidence": "high",
+   "provenance": [
+    {
+     "turn": 13,
+     "quote": "The tenant_id field appears in allocation responses (get and list) only when the negotiated revision is 1.1 or higher."
+    }
+   ],
+   "history": [],
+   "error": null,
+   "situation": "An allocation get or allocation list request succeeds and returns allocation views.",
+   "situation_predicate": "fun t => match t.action.cmd, t.out with | .allocGet _, .allocOne _ => true | .allocList _ _, .allocs _ => true | _, _ => false"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+trace validation: 3245 traces, 0 reused from the cache, 5295 steps run, 8 mismatching, 104.4s
+changed code that no trace reaches: 155 statements
+repairing the model (round 1 of 2): 8 mismatching traces, 155 unreached changed statements
+The LLM (claude-haiku-5-5) is updating the model of forge:
+  runs cat TASK.md; echo ---; ls -la
+  reads TASK.md
+  runs ls -la && find . -type f -not -path '*/.lake/*' -not -path '*/.git/*' | head -100 && echo --- && ls 
+  runs cat validate.py && echo --- && cat companion.json && echo --- && wc -l lean/*.lean lean/Companion/*.
+  reads lean/Forge.lean
+  reads adapter.py
+  reads forge.py
+  reads forge.py
+  reads forge.py
+  runs time /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quic
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quick > /
+    → validation: 3 of 738 traces mismatch
+  edits lean/Forge.lean
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quick > /
+    → validation: 0 of 738 traces mismatch
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py > /tmp/forg
+    → validation: 0 of 3245 traces mismatch
+  runs grep '^ forge.py:' /tmp/forge_val_full.txt | sed 's/^ forge.py:\([0-9]*\): /\1 /' | awk '{ln=$1; $1=
+  runs grep -o 'forge.py:[0-9]*: .*' /tmp/forge_val_full.txt | sort -t: -k2 -n | awk -F: '{print}' | sed -n
+  done (17 turns, $0.11)
+trace validation: 3245 traces, 3245 reused from the cache, 0 steps run, 0 mismatching, 1.8s
+search: 6 areas to depth 8
+Turn 14 · forge
+The model matches the code on 3245 traces (333.8 s).
+The LLM updated the model to follow the code (1 round, 213 s, $0.11).
+Warning: 155 changed statements (forge.py:62-1792) are run by no validation trace, so the model may not cover them and the results below may miss violations.
+
+✗ c1  When a request is rejected with an error, the observable state is unchanged.
+     Violated (regression: stated in turn 1). Reproduced on the real program:
+       forge --revision 1.0 blueprint create <<< {"name":"name-0","requirement_sets":[{"resource_count":1,"resource_type":"type-0"}]}
+       forge --revision 1.0 blueprint delete --names name-0,name-1
+✓ c2  A list or get command never changes the observable state.
+✓ c3  An allocation's binding status is "bound" exactly when its assignment_id is present.
+✓ c4  A bind (add) of allocations to an assignment is rejected with an error when some allocation is already bound to that assignment.
+✓ c5  Creating allocations from an existing blueprint yields two allocations for each requirement set holding the TYPE_A capability (abstract 0) and one for each other requirement set, with each allocation tagged by its requirement-set index.
+✓ c6  The capabilities listed by the ledger command are exactly the capabilities of the units whose status is active.
+✓ c7  Every unit that has a parent refers to a unit that exists in the state.
+✓ c8  Every unit's module_uuids lists exactly the modules whose unit_uuid is that unit, with no missing and no extra entries.
+✓ c9  No module has two tags with the same key.
+✓ c10  A module flash succeeds only if some module already carried the flashed image before the flash.
+✓ c11  A blueprint create or delete run in system scope is never successful; its output is an error.
+✓ c12  When a rules file is configured, a blueprint create or delete (by id or by names) is refused with an error unless the caller's role is admin.
+✓ c13  Every response to a command other than version includes a revision key.
+✓ c14  At revision 1.0, allocation responses omit tenant_id; at revision 1.1 and higher, they include it.
+
+13 checked, 1 violated.
+companion check -v  71.49s user 217.56s system 86% cpu 5:33.85 total

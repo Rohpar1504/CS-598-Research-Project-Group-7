@@ -123,7 +123,8 @@ def describe_event(line: str, cwd: Path) -> list:
     except json.JSONDecodeError:
         return []
     out = []
-    content = (event.get("message") or {}).get("content") or []
+    message = event.get("message")   # a string in some events, such as permission_denied
+    content = (message.get("content") if isinstance(message, dict) else None) or []
     if event.get("type") == "assistant":
         for b in content:
             if b.get("type") != "tool_use":

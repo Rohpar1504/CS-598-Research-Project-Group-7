@@ -1,0 +1,99 @@
+trace validation: 3273 traces, 0 reused from the cache, 5473 steps run, 39 mismatching, 112.9s
+changed code that no trace reaches: 121 statements
+repairing the model (round 1 of 2): 39 mismatching traces, 121 unreached changed statements
+The LLM (claude-haiku-5-5) is updating the model of forge:
+  runs cat TASK.md; echo ---; ls -la
+  runs ls -la && git status 2>&1 | head -20 && cat TASK.md 2>/dev/null | head -50
+  reads TASK.md
+  runs ls -la && git status 2>&1 | head -5
+  runs cat validate.py && echo --- && cat companion.json && echo --- && find lean state -type f | grep -v '
+  runs wc -l lean/Forge.lean adapter.py ../forge.py && cat lean/Forge.lean && echo ---ADAPTER && cat adapte
+  reads lean/Forge.lean
+  reads lean/Forge.lean
+  reads adapter.py
+  reads forge.py
+  reads forge.py
+  runs sed -n 586,612p forge.py; echo ---; cd .companion && which lake lean; ls ~/.elan/bin 2>/dev/null | h
+  edits lean/Forge.lean
+  runs time timeout 550 /opt/anaconda3/bin/python3 validate.py --quick > /tmp/validate_quick1.txt 2>&1; ech
+  runs /opt/anaconda3/bin/python3 validate.py --quick > /tmp/validate_quick1.txt 2>&1; echo "exit $?"; tail
+    → validation: 0 of 756 traces mismatch
+  runs /opt/anaconda3/bin/python3 validate.py > /tmp/validate_full1.txt 2>&1; echo "exit $?"; grep -n "mism
+    → validation: 0 of 3273 traces mismatch
+  runs cat /tmp/validate_full1.txt | sed -n 1,5p; echo ...; sed -n 3,43p /tmp/validate_full1.txt | tail -n 
+    → validation: 0 of 3273 traces mismatch
+  runs grep -rn "no trace reaches" --include=*.py . | head; grep -rn "\[:40\]\|\[:30\]\|\[:20\]" companion/
+  runs sed -n 385,410p companion/sync.py
+  runs /opt/anaconda3/bin/python3 - <<'EOF' > /tmp/gaps_full.txt 2>&1 import sys from pathlib import Path s
+  runs /opt/anaconda3/bin/python3 - <<'EOF' > /tmp/gaps_full_nonquick.txt 2>&1 import sys from pathlib impo
+    → validation: 0 of 3273 traces mismatch
+  runs grep -n "def gaps" -A 40 companion/sync.py | head -80
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits adapter.py
+  edits adapter.py
+  runs /opt/anaconda3/bin/python3 validate.py > /tmp/validate_full2.txt 2>&1; echo "exit $?"; head -c 1500 
+    → validation: 0 of 3273 traces mismatch
+  runs /opt/anaconda3/bin/python3 - <<'EOF' > /tmp/gaps2.txt 2>&1 import sys from pathlib import Path sys.p
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  searches for act \(\.unitActivate 0\)|act \(\.moduleGet 0\), act \(\.unitGet 0\)|act \.ledgerCapabilities
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  runs /opt/anaconda3/bin/python3 validate.py > /tmp/validate_full3.txt 2>&1; echo "exit $?"; head -n 1 /tm
+    → validation: 0 of 4101 traces mismatch
+  runs cat /tmp/gaps3_list.txt | tr '\n' ';' | fold -w 4000
+  runs for n in 509 691 807 881 1044 1686 1692 1696 1728 1738 1752; do echo "== $n"; sed -n "$((n-3)),$((n+
+  edits lean/Forge.lean
+  edits adapter.py
+  runs /opt/anaconda3/bin/python3 validate.py > /tmp/validate_full4.txt 2>&1; echo "exit $?"; head -n 1 /tm
+    → validation: 0 of 4151 traces mismatch
+  runs tail -n 1 /tmp/validate_full4.txt; head -n 1 /tmp/validate_full4.txt
+    → validation: 0 of 4151 traces mismatch
+  done (47 turns, $0.37)
+trace validation: 4151 traces, 4151 reused from the cache, 0 steps run, 0 mismatching, 2.5s
+search: 6 areas to depth 8
+the search never reaches the situation of c15, c18
+Turn 13 · forge
+The model matches the code on 4151 traces (916.8 s).
+The LLM updated the model to follow the code (1 round, 781 s, $0.37).
+Warning: 105 changed statements (forge.py:62-1791) are run by no validation trace, so the model may not cover them and the results below may miss violations.
+
+✓ c1  A failed allocation bind leaves all allocations unchanged: if any of its validation checks fails, no allocation is modified.
+✓ c2  Deleting blueprints by a list of names is all-or-nothing: if the list is empty or any name does not match an existing blueprint, no blueprints are deleted.
+✓ c3  An accepted bind with operation 'add' sets each named allocation's binding_status to 'bound' and records the payload's assignment id as its assignment_id.
+✓ c4  An accepted bind with operation 'remove' sets each named allocation's binding_status to 'unbound' and clears its assignment_id to null.
+✗ c5  A bind request that includes an 'add' operation is rejected with duplicate_assignment when its target assignment already has bound allocations, provided the request passes the earlier checks.
+     Violated (regression: stated in turn 3). Reproduced on the real program:
+       forge --revision 1.0 blueprint create <<< {"name":"name-0","requirement_sets":[{"resource_count":1,"resource_type":"type-0"}]}
+       forge --revision 1.0 allocation create <<< {"blueprint_name":"name-0"}
+       forge --revision 1.0 allocation bind <<< {"assignment_id":"assign-0","allocations":{"6839bea9-76cb-4abd-8c85-830606ba4e44":"add"}}
+       forge --revision 1.0 allocation bind <<< {"assignment_id":"assign-0","allocations":{"6839bea9-76cb-4abd-8c85-830606ba4e44":"add"}}
+✓ c6  A bind request that contains only 'remove' operations is not rejected with duplicate_assignment, even when its target assignment already has bound allocations.
+✓ c7  Creating allocations from a blueprint produces two allocations for each requirement set whose capabilities contain 'category=TYPE_A', rather than one.
+✓ c8  The ledger capabilities command returns exactly the unique capabilities contributed by active units, with each capability appearing at most once.
+✓ c9  A unit create request whose parent UUID matches no existing unit is rejected with a not_found error.
+✓ c10  Each unit's module_uuids lists the UUIDs of the modules whose unit_uuid is that unit, sorted in ascending order, and is empty when no modules are associated.
+✓ c11  Creating a tag whose module and key match an existing tag is rejected with a conflict error, and key comparison is case-sensitive.
+✓ c12  A module flash request with a well-formed image for an existing module, where no module currently stores that image as its firmware_image, is rejected with a flash_failed error.
+✓ c13  A blueprint create or delete request run with --scope system is rejected with a forbidden error, regardless of role or whether a rules file is configured.
+✓ c14  A blueprint create or delete run at project scope with no rules file configured is not rejected as forbidden; it proceeds without further access checks.
+? c15  A blueprint create or delete run with a rules file configured, where the rules file has no entry for that operation, is not rejected as forbidden on access grounds. The model has no representation of per-operation rule entries, so this cannot be exercised.
+     Not checked: the search never reaches the situation it is about: A blueprint create or delete is run with a rules file configured that has no entry for that operation (not representable in the current model)..
+✗ c16  A blueprint create or delete run at project scope with a rules file configured and no --role given is rejected with forbidden.
+     Violated (regression: stated in turn 11). Reproduced on the real program:
+       forge --revision 1.0 --rules-file /Users/rohanpareek/companion-runs/run-bind-no-duplicate-guard/.companion/state/tmp/tmp7zgio_w6/rules-no-entry.yaml blueprint create <<< {"name":"name-0","requirement_sets":[{"resource_count":1,"resource_type":"type-0"}]}
+✗ c17  A blueprint create or delete run at project scope with a rules file configured, by a caller whose role is not exactly the required role admin, is rejected with forbidden.
+     Violated (regression: stated in turn 11). Reproduced on the real program:
+       forge --revision 1.0 --rules-file /Users/rohanpareek/companion-runs/run-bind-no-duplicate-guard/.companion/state/tmp/tmp8oq6usfk/rules-no-entry.yaml blueprint create <<< {"name":"name-0","requirement_sets":[{"resource_count":1,"resource_type":"type-0"}]}
+? c18  Every command response except version discovery includes a top-level revision field containing the negotiated revision as a string.
+     Not checked: the search never reaches the situation it is about: A command other than version discovery is run, so its response must carry the top-level revision field; the model does not represent that key, so this cannot be exercised..
+✓ c19  Allocation get and list responses include a tenant_id field on each allocation only when the negotiated revision is 1.1 or higher, and omit it below 1.1.
+
+14 checked, 3 violated, 2 unchecked.

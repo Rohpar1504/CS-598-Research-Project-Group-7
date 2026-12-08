@@ -1,0 +1,21 @@
+name = "workspace"
+defaultTargets = ["companion-app"]
+
+[[lean_lib]]
+name = "Companion"
+globs = ["Companion.+"]
+
+[[lean_lib]]
+name = "Forge"
+globs = ["Forge.*"]
+
+[[lean_lib]]
+name = "Ledger"
+
+[[lean_exe]]
+name = "companion-app"
+root = "Main"
+
+[[lean_exe]]
+name = "companion-model"
+root = "ModelMain"

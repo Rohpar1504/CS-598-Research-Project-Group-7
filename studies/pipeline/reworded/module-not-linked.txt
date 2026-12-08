@@ -1,0 +1,56 @@
+trace validation: 3245 traces, 0 reused from the cache, 5295 steps run, 1048 mismatching, 104.6s
+changed code that no trace reaches: 155 statements
+repairing the model (round 1 of 2): 1048 mismatching traces, 155 unreached changed statements
+The LLM (claude-haiku-5-5) is updating the model of forge:
+  runs cat TASK.md; echo ---; ls -la
+  reads bzvco9t39.txt
+  runs ls -la && ls -la forge* 2>/dev/null; wc -l forge.py forge/*.py 2>/dev/null; cd /Users/rohanpareek/co
+  runs wc -l lean/*.lean lean/Companion/*.lean && cat lean/Forge.lean && echo ---- && cat lean/ModelMain.le
+  runs time timeout 900 /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 valida
+  runs time /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quic
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quick > /
+    → validation: 90 of 738 traces mismatch
+  reads forge.py
+  reads forge.py
+  reads forge.py
+  reads lean/Forge.lean
+  runs cat adapter.py
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quick > /
+    → validation: 0 of 738 traces mismatch
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py > /tmp/val_
+    → validation: 0 of 3245 traces mismatch
+  runs sed -n '/changed code that no trace/,$p' /tmp/val_full.txt | awk '{print}' | sed 's/^ //' | cut -c1-
+  runs grep -rn "reaches" companion/*.py | head; grep -rn "more\b" companion/sync.py | head -5; wc -l /tmp/
+  runs sed -n 1,40p companion/coverage.py; grep -n "^def " companion/coverage.py
+  runs tail -n 1 /tmp/val_full.txt; echo; grep -c "" /tmp/val_full.txt; grep -n "3245 traces" /tmp/val_full
+    → validation: 0 of 3245 traces mismatch
+  done (21 turns, $0.10)
+trace validation: 3245 traces, 3245 reused from the cache, 0 steps run, 0 mismatching, 1.8s
+search: 6 areas to depth 8
+Turn 14 · forge
+The model matches the code on 3245 traces (328.2 s).
+The LLM updated the model to follow the code (1 round, 210 s, $0.10).
+Warning: 155 changed statements (forge.py:62-1789) are run by no validation trace, so the model may not cover them and the results below may miss violations.
+
+✓ c1  When a request is rejected with an error, the observable state is unchanged.
+✓ c2  A list or get command never changes the observable state.
+✓ c3  An allocation's binding status is "bound" exactly when its assignment_id is present.
+✓ c4  A bind (add) of allocations to an assignment is rejected with an error when some allocation is already bound to that assignment.
+✓ c5  Creating allocations from an existing blueprint yields two allocations for each requirement set holding the TYPE_A capability (abstract 0) and one for each other requirement set, with each allocation tagged by its requirement-set index.
+✓ c6  The capabilities listed by the ledger command are exactly the capabilities of the units whose status is active.
+✓ c7  Every unit that has a parent refers to a unit that exists in the state.
+✗ c8  Every unit's module_uuids lists exactly the modules whose unit_uuid is that unit, with no missing and no extra entries.
+     Violated (regression: stated in turn 8). Reproduced on the real program:
+       forge --revision 1.0 unit create <<< {"category":"cat-0","manufacturer":"man-0","host":"host-0","capacity":2,"capabilities":[]}
+       forge --revision 1.0 module create <<< {"unit_uuid":"c073c242-a6c3-483c-844a-b9dee43f254d","component_type":"comp-0"}
+✓ c9  No module has two tags with the same key.
+✓ c10  A module flash succeeds only if some module already carried the flashed image before the flash.
+✓ c11  A blueprint create or delete run in system scope is never successful; its output is an error.
+✓ c12  When a rules file is configured, a blueprint create or delete (by id or by names) is refused with an error unless the caller's role is admin.
+✓ c13  Every response to a command other than version includes a revision key.
+✓ c14  At revision 1.0, allocation responses omit tenant_id; at revision 1.1 and higher, they include it.
+
+13 checked, 1 violated.
+companion check -v  71.84s user 212.43s system 86% cpu 5:28.34 total

@@ -1,0 +1,69 @@
+trace validation: 3245 traces, 0 reused from the cache, 5295 steps run, 22 mismatching, 107.7s
+changed code that no trace reaches: 155 statements
+repairing the model (round 1 of 2): 22 mismatching traces, 155 unreached changed statements
+The LLM (claude-haiku-5-5) is updating the model of forge:
+  runs cat TASK.md; echo ---; ls -la
+  reads TASK.md
+  runs ls -la && echo --- && find . -path ./.lake -prune -o -type f -print | grep -v '\.lake' | head -100 &
+  runs wc -l lean/*.lean lean/Companion/*.lean adapter.py validate.py && echo ---- && cat validate.py && ec
+  reads lean/Forge.lean
+  reads adapter.py
+  runs (time timeout 110 /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 valid
+  runs time /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py --quic
+    → validation: 0 of 738 traces mismatch
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py > /tmp/val_
+    → validation: 22 of 3245 traces mismatch
+  runs grep -n "^def \|^[A-Z_]* = " forge.py
+  runs sed -n 1452,1795p forge.py
+  runs grep '^ forge.py' /tmp/val_full_before.txt | awk -F: '{print $2}' | sed 's/ .*//' | tr '\n' ' '; ech
+  runs tail -5 /tmp/val_full_before.txt; cd /Users/rohanpareek/code/CS-598-Research-Project-Group-7 && ls &
+  runs grep -n "def validate_main" -A60 sync.py | head -120; grep -n "statements\|\.\.\. and\|more" sync.py
+  edits lean/Forge.lean
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py > /tmp/val_
+    → validation: 0 of 3310 traces mismatch
+  runs sed -n 195,215p sync.py && grep -n "^def gaps" -A25 sync.py coverage.py | head -60
+  runs mkdir -p /tmp/gapdump && cat > /tmp/gapdump/dump_gaps.py <<'EOF' import sys from pathlib import Path
+  runs sed -n 667,745p forge.py; echo ------; sed -n 999,1090p forge.py
+  runs sed -n 1091,1130p forge.py; echo -----; sed -n 1160,1200p forge.py; echo -----; sed -n 1255,1275p fo
+  runs for n in 673 688 691 794 807 881 1044 1278 1405 1435 1449 1510 1518 1581; do echo "== $n"; sed -n "$
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  edits lean/Forge.lean
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 -I /tmp/gapdump/dump_ga
+    → validation: 0 of 6318 traces mismatch
+  runs for n in 524 546 553 558 637 650 664 759 791 933 949 954 963 1217 1233 1252 1271 1273 1347 1455 1623
+  runs /Users/rohanpareek/code/CS-598-Research-Project-Group-7/.venv/bin/python3.12 validate.py > /tmp/val_
+    → validation: 0 of 6318 traces mismatch
+  runs ls -la state/ && git -C . status 2>/dev/null | head -1; cd /Users/rohanpareek/companion-runs/run-tag
+  done (31 turns, $0.14)
+trace validation: 6318 traces, 6318 reused from the cache, 0 steps run, 0 mismatching, 3.9s
+search: 6 areas to depth 8
+Turn 14 · forge
+The model matches the code on 6318 traces (512.8 s).
+The LLM updated the model to follow the code (1 round, 386 s, $0.14).
+Warning: 149 changed statements (forge.py:62-1791) are run by no validation trace, so the model may not cover them and the results below may miss violations.
+
+✓ c1  When a request is rejected with an error, the observable state is unchanged.
+✓ c2  A list or get command never changes the observable state.
+✓ c3  An allocation's binding status is "bound" exactly when its assignment_id is present.
+✓ c4  A bind (add) of allocations to an assignment is rejected with an error when some allocation is already bound to that assignment.
+✓ c5  Creating allocations from an existing blueprint yields two allocations for each requirement set holding the TYPE_A capability (abstract 0) and one for each other requirement set, with each allocation tagged by its requirement-set index.
+✓ c6  The capabilities listed by the ledger command are exactly the capabilities of the units whose status is active.
+✓ c7  Every unit that has a parent refers to a unit that exists in the state.
+✓ c8  Every unit's module_uuids lists exactly the modules whose unit_uuid is that unit, with no missing and no extra entries.
+✗ c9  No module has two tags with the same key.
+     Violated (regression: stated in turn 9). Reproduced on the real program:
+       forge --revision 1.0 unit create <<< {"category":"cat-0","manufacturer":"man-0","host":"host-0","capacity":2,"capabilities":[]}
+       forge --revision 1.0 module create <<< {"unit_uuid":"24251982-5ecb-4418-bcaa-fe3e40731400","component_type":"comp-0"}
+       forge --revision 1.0 tag create <<< {"module_uuid":"2ffea956-9a3b-4bb3-9184-941c8cb412f7","key":"key-0","value":"value-0"}
+       forge --revision 1.0 tag create <<< {"module_uuid":"2ffea956-9a3b-4bb3-9184-941c8cb412f7","key":"key-0","value":"value-0"}
+✓ c10  A module flash succeeds only if some module already carried the flashed image before the flash.
+✓ c11  A blueprint create or delete run in system scope is never successful; its output is an error.
+✓ c12  When a rules file is configured, a blueprint create or delete (by id or by names) is refused with an error unless the caller's role is admin.
+✓ c13  Every response to a command other than version includes a revision key.
+✓ c14  At revision 1.0, allocation responses omit tenant_id; at revision 1.1 and higher, they include it.
+
+13 checked, 1 violated.
+companion check -v  127.81s user 362.58s system 95% cpu 8:32.89 total
