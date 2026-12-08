@@ -1,4 +1,4 @@
-# CS-598-Research-Project-Group-7
+# Catching Broken Constraints in Vibe-Coded Software with an LLM-Maintained Lean Model
 
 Code for the CS 598 research project of Group 7 (Rohan and Jamie): a Lean companion for vibe coding. Start with the [project brief](Live%20Lean%20Companion%20for%20Vibe%20Coding%20Project%20Brief.md).
 
